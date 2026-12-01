@@ -134,7 +134,7 @@ class API {
             data.lists = await db.getAll("pageLists");
             data.curatedPages = await db.getAll("curatedPages");
             if (coll.store instanceof MultiWACZ) {
-              data.canQueryPages = !!coll.store.pagesQueryUrl;
+              data.canQueryPages = !!coll.store.pagesQueryUrl || !!coll.store.pageIndex;
             }
           } else {
             data.pages = [];
@@ -308,7 +308,20 @@ class API {
         let pages: PageEntry[] = [];
         if (coll.store instanceof MultiWACZ) {
           // @ts-expect-error [TODO] - TS4111 - Property '_query' comes from an index signature, so it must be accessed with ['_query'].
-          const search = params._query.get("search");
+          let search = params._query.get("search") as string | undefined;
+          if (coll.store.pageIndex && search) {
+            if (!search.startsWith("http:") && !search.startsWith("https://")) {
+              search = "https://" + search;
+            }
+            let pages = await coll.store.getPagesByUrl(search);
+            if (!pages.length) {
+              const { pageQuery } = await coll.store.loadCDXFromIDX("default", search, undefined, false, false, false, true);
+              if (pageQuery) {
+                pages = pageQuery.result;
+              }
+            }
+            return {pages, total: pages.length || 0};
+          }
           // @ts-expect-error [TODO] - TS4111 - Property '_query' comes from an index signature, so it must be accessed with ['_query'].
           const page = Number(params._query.get("page")) || 1;
           // @ts-expect-error [TODO] - TS4111 - Property '_query' comes from an index signature, so it must be accessed with ['_query'].

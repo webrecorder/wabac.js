@@ -318,6 +318,7 @@ export type WACZCollConfig = CollConfig & {
   metadata?: CollMetadata &
     Partial<MultiWACZJsonSpec | IDXDirectConfig> & {
       textIndex?: string;
+      pageIndex?: boolean;
     };
   extraConfig?: ExtraConfig & {
     decodeResponses?: unknown;

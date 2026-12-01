@@ -1,4 +1,4 @@
-import { type BaseLoader } from "../blockloaders";
+import { type BaseLoader, createLoader } from "../blockloaders";
 import { type DataPackageWithRelation, type LoadRangeOpts } from "../types";
 import {
   type LoadWACZEntry,
@@ -109,6 +109,9 @@ export class WACZFile implements WACZLoadSource {
       const loader = await this.parent.createLoader({ url: this.path });
 
       await this.initFromLoader(loader);
+    } else if (this.fileType === WACZ_LEAF && this.path) {
+      this.loader = await createLoader({url: this.path});
+      await this.initFromLoader(this.loader);
     } else {
       throw new Error("must have either loader or parent");
     }

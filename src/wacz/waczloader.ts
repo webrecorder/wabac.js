@@ -197,11 +197,11 @@ export class IDXDirectMultiWACZLoader implements ArchiveLoader {
       await zdb.loadIDX(
         this.reader,
         DEFAULT_WACZ,
-        progressUpdate,
-        total,
-        undefined,
-        undefined,
-        this.isSecondary,
+        {
+          progressUpdate,
+          total,
+          isSecondary: this.isSecondary
+        },
       );
       return {};
     } catch (_) {

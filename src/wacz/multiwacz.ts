@@ -71,11 +71,26 @@ export type IDXLine = {
   loaded: boolean;
 };
 
+export type PageIDXLine = {
+  prefix: string;
+  filename: string;
+  offset: number;
+  length: number;
+  digest?: string;
+  loaded: boolean;
+}
+
 interface MDBType extends ADBType {
   ziplines: {
     key: [string, string];
     value: IDXLine;
   };
+
+  pageziplines: {
+    key: [string, string];
+    value: PageIDXLine;
+  }
+
   waczfiles: {
     key: string;
     value: unknown;
@@ -84,6 +99,11 @@ interface MDBType extends ADBType {
     key: string;
     value: unknown;
   };
+}
+
+type PagePDXQuery = {
+  surt: string;
+  result: PageEntry[]
 }
 
 // ==========================================================================
@@ -107,6 +127,8 @@ export class MultiWACZ
   pagesQueryUrl = "";
   referrerMap = new Map<string, string>();
   notAPage = new Set<string>();
+
+  pageIndex = false;
 
   maxFallbackLookups = 3;
 
@@ -141,6 +163,10 @@ export class MultiWACZ
 
     if (config.extraConfig) {
       this.initConfig(config.extraConfig);
+    }
+
+    if (config.metadata && config.metadata.pageIndex) {
+      this.pageIndex = true;
     }
 
     if (config.metadata && config.metadata.profile !== "idx-direct") {
@@ -289,9 +315,11 @@ export class MultiWACZ
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     const fileDatas = (await this.db!.getAll("waczfiles")) || [];
 
+    const parent = this.pageIndex ? null : this;
+
     for (const file of fileDatas) {
       // @ts-expect-error [TODO] - TS2345 - Argument of type '{ parent: this; } | { parent: this; url: string; ts: number; digest?: string | null | undefined; status?: number | undefined; mime?: string | undefined; respHeaders?: Record<string, string> | null | undefined; ... 15 more ...; "req.http:cookie"?: string | undefined; } | ... 4 more ... | { ...; }' is not assignable to parameter of type 'WACZFileOptions'.
-      this.addWACZFile({ ...file, parent: this });
+      this.addWACZFile({ ...file, parent, loader: null });
     }
 
     for (const [key, value] of Object.entries(this.waczfiles)) {
@@ -304,7 +332,7 @@ export class MultiWACZ
         const parent = this.waczfiles[parentName];
         // @ts-expect-error [TODO] - TS2322 - Type 'WACZFile | undefined' is not assignable to type 'WACZLoadSource | null'.
         value.parent = parent;
-      } else if (this.rootSourceType === "wacz") {
+      } else if (this.rootSourceType === "wacz" && !this.pageIndex) {
         // @ts-expect-error [TODO] - TS2322 - Type 'BaseLoader | undefined' is not assignable to type 'BaseLoader | null'.
         value.loader = this.sourceLoader;
       }
@@ -560,24 +588,41 @@ export class MultiWACZ
     return await this.loadIDX(
       reader,
       waczname,
-      progressUpdate,
-      total,
-      hasher,
-      filename,
-      false,
+      {
+        progressUpdate,
+        total,
+        hasher,
+        filename
+      }
     );
+  }
+
+  async loadPagesIDX(waczname: string, filename: string) {
+    const { reader } = await this.loadFileFromNamedWACZ(waczname, filename, {});
+
+    await this.loadIDX(reader, waczname, {isPageIndex: true});
   }
 
   async loadIDX(
     reader: AsyncIterReader,
     waczname: string,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    progressUpdate: any,
-    total?: number,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    hasher?: any,
-    filename?: string,
-    isSecondary = false,
+    {
+      progressUpdate,
+      total,
+      hasher,
+      filename,
+      isSecondary = false,
+      isPageIndex = false,
+    } : {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      progressUpdate?: any,
+      total?: number,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      hasher?: any,
+      filename?: string,
+      isSecondary?: boolean
+      isPageIndex?: boolean
+    }
   ) {
     let batch: IDXLine[] = [];
 
@@ -629,10 +674,17 @@ export class MultiWACZ
           if (indexMetadata.filename) {
             defaultFilename = indexMetadata.filename;
           }
-          if (indexMetadata.format !== "cdxj-gzip-1.0") {
-            console.log(
-              `Unknown CDXJ format "${indexMetadata.format}", archive may not parse correctly`,
-            );
+
+          if (isPageIndex) {
+            if (indexMetadata.format !== "pdxj-gzip-1.0") {
+              console.log("Invalid Page index type");
+            }
+          } else {
+            if (indexMetadata.format !== "cdxj-gzip-1.0") {
+              console.log(
+                `Unknown CDXJ format "${indexMetadata.format}", archive may not parse correctly`,
+              );
+            }
           }
           nonSurt = false;
           continue;
@@ -663,7 +715,13 @@ export class MultiWACZ
           continue;
         }
 
-        const prefix = line.slice(0, inx);
+        let prefix = line.slice(0, inx);
+        if (isSecondary) {
+          prefix = "$ " + prefix;
+        }
+        if (isPageIndex) {
+          prefix = "p " + prefix;
+        }
         // [TODO]
         // eslint-disable-next-line prefer-const
         let { offset, length, filename, digest } = JSON.parse(line.slice(inx));
@@ -674,7 +732,7 @@ export class MultiWACZ
 
         entry = {
           waczname,
-          prefix: isSecondary ? "$ " + prefix : prefix,
+          prefix,
           filename,
           offset,
           length,
@@ -722,6 +780,7 @@ export class MultiWACZ
     isPrefix = false,
     useExactQuery = false,
     isLeaf = false,
+    isPage = false,
   ) {
     if (!isLeaf) {
       isLeaf = !(this.config.metadata as IDXDirectConfig | null)?.secondaryIdx;
@@ -731,7 +790,10 @@ export class MultiWACZ
 
     const surtSuffix = waczfile.nonSurt ? url : getSurt(url);
 
-    const surt = isLeaf ? surtSuffix : "$ " + surtSuffix;
+    let surt = isLeaf ? surtSuffix : "$ " + surtSuffix;
+    if (isPage) {
+      surt = "p " + surt;
+    }
 
     const upperBound = isPrefix ? this.prefixUpperBound(surt) : surt + " 9999";
 
@@ -807,6 +869,11 @@ export class MultiWACZ
 
     let count = 0;
 
+    const pageQuery : PagePDXQuery | undefined = isPage ? {
+      surt: surtSuffix,
+      result: []
+    } : undefined;
+
     for (const zipblock of values) {
       if (++count >= MAX_BLOCKS) {
         break;
@@ -823,10 +890,10 @@ export class MultiWACZ
         this.ziploadercache[cacheKey];
 
       if (!cachedLoad) {
-        if (!isLeaf) {
+       if (!isLeaf) {
           cachedLoad = this.doNestedIDXLoad(cacheKey, zipblock);
         } else {
-          cachedLoad = this.doCDXLoad(cacheKey, zipblock, waczname);
+          cachedLoad = this.doCDXLoad(cacheKey, zipblock, waczname, pageQuery);
         }
         this.ziploadercache[cacheKey] = cachedLoad;
       }
@@ -849,7 +916,7 @@ export class MultiWACZ
       );
     }
 
-    return cdxloaders.length > 0;
+    return {newLoaded: cdxloaders.length > 0, pageQuery};
   }
 
   async doNestedIDXLoad(cacheKey: string, zipblock: IDXLine): Promise<void> {
@@ -866,7 +933,7 @@ export class MultiWACZ
         params,
       );
 
-      await this.loadIDX(reader, "default", null);
+      await this.loadIDX(reader, "default", {});
 
       zipblock.loaded = true;
       //@ts-expect-error [TODO] - TS2345 - Argument of type '"ziplines"' is not assignable to parameter of type 'StoreNames<DBType>'.
@@ -884,9 +951,14 @@ export class MultiWACZ
     cacheKey: string,
     zipblock: IDXLine,
     waczname: string,
+    pageQuery?: PagePDXQuery
   ): Promise<void> {
     try {
-      const filename = "indexes/" + zipblock.filename;
+      if (this.pageIndex && !pageQuery && waczname === DEFAULT_WACZ) {
+        console.warn("attempt cdx load from index wacz");
+        return;
+      }
+      const filename = (!pageQuery ? "indexes/" : "") + zipblock.filename;
       const params = {
         offset: zipblock.offset,
         length: zipblock.length,
@@ -900,8 +972,12 @@ export class MultiWACZ
         (this.config.metadata as IDXDirectConfig).secondaryIdx,
       );
 
-      const loader = new CDXLoader(reader, null, "", { wacz: waczname });
-      await loader.load(this);
+      if (!pageQuery) {
+        const loader = new CDXLoader(reader, null, "", { wacz: waczname });
+        await loader.load(this);
+      } else {
+        await this.loadPDX(reader, pageQuery);
+      }
 
       if (hasher) {
         const hash = hasher.getHash();
@@ -919,6 +995,52 @@ export class MultiWACZ
     } finally {
       delete this.ziploadercache[cacheKey];
     }
+  }
+
+  async loadPDX(reader: AsyncIterReader, query: PagePDXQuery) {
+    let batch = [];
+    const waczs = new Set<string>();
+    for await (const origLine of reader.iterLines()) {
+      let urlkey;
+      let timestamp;
+      //numRead += origLine.length;
+      let line = origLine.trimEnd();
+
+      if (!line.startsWith("{")) {
+        const inx = line.indexOf(" {");
+        if (inx < 0) {
+          continue;
+        }
+        [urlkey, timestamp] = line.split(" ", 2);
+        line = line.slice(inx);
+      }
+
+      const { url, source } = JSON.parse(line);
+
+      if (batch.length > 25) {
+        await this.addPages(batch);
+        batch = [];
+      }
+
+      waczs.add(source as string);
+
+      const newPage = {
+        url,
+        wacz: source,
+        timestamp,
+        ts: tsToDate(timestamp || "").getTime()
+      };
+      
+      batch.push(newPage);
+
+      if (query.result.length < 25 && urlkey?.startsWith(query.surt)) {
+        query.result.push(newPage);
+      }
+    }
+    if (batch.length) {
+      await this.addPages(batch);
+    }
+    await Promise.allSettled(Array.from(waczs).map(async (wacz) => this.addNewWACZ({name: wacz, path: wacz})));
   }
 
   async findPageAtUrl(url: string, ts: number) {
@@ -990,20 +1112,21 @@ export class MultiWACZ
       const { indexType, isNew } = await this.loadIndex(waczname);
 
       switch (indexType) {
-        case INDEX_IDX:
-          if (
-            !(await this.loadCDXFromIDX(
-              waczname,
-              url,
-              datetime,
-              false,
-              useExactQuery,
-            ))
-          ) {
+        case INDEX_IDX: {
+          const { newLoaded } = await this.loadCDXFromIDX(
+            waczname,
+            url,
+            datetime,
+            false,
+            useExactQuery,
+          );
+
+          if (!newLoaded) {
             // no new idx lines loaded
             return false;
           }
-          break;
+        }
+        break;
 
         case INDEX_CDX:
           if (!isNew) {
@@ -1035,12 +1158,14 @@ export class MultiWACZ
         const { indexType, isNew } = await this.loadIndex(waczname);
 
         switch (indexType) {
-          case INDEX_IDX:
-            if (!(await this.loadCDXFromIDX(waczname, url, 0, true))) {
+          case INDEX_IDX: {
+            const { newLoaded } = await this.loadCDXFromIDX(waczname, url, 0, true);
+            if (!newLoaded) {
               // no new idx lines loaded
               continue;
             }
             break;
+          }
 
           case INDEX_CDX:
             if (!isNew) {
@@ -1143,6 +1268,10 @@ export class MultiWACZ
   }: WACZFileInitOptions & { name: string }): Promise<Record<string, any>> {
     const waczname = name || path || "";
 
+    if (this.waczfiles[waczname]) {
+      return {};
+    }
+
     hash = await this.computeFileHash(waczname, hash);
 
     const file = this.addWACZFile({
@@ -1156,7 +1285,7 @@ export class MultiWACZ
 
     let res = {};
 
-    if (!this.pagesQueryUrl) {
+    if (!this.pagesQueryUrl && !this.pageIndex) {
       await file.init();
 
       const importer = new WACZImporter(this, file, !parent);
@@ -1177,6 +1306,9 @@ export class MultiWACZ
     const promises: Promise<any>[] = [];
 
     const update = async (name: string, path: string) => {
+      if (this.pageIndex) {
+        return;
+      }
       const waczfile = this.waczfiles[name];
       if (!waczfile) {
         return;
@@ -1282,7 +1414,7 @@ export class MultiWACZ
 
     const keys = Object.keys(this.waczfiles);
 
-    if (this.pagesQueryUrl || !this.textIndex || !keys.length) {
+    if (this.pagesQueryUrl || this.pageIndex || !this.textIndex || !keys.length) {
       return new Response("", { headers });
     }
 
@@ -1388,6 +1520,11 @@ export class MultiWACZ
       // @ts-expect-error [TODO] - TS2322 - Type 'string | undefined' is not assignable to type 'string | null'.
       waczname = this.waczNameForHash[hash];
       if (!waczname) {
+        return null;
+      }
+      // no resources here just in case
+      if (waczname === DEFAULT_WACZ && this.pageIndex) {
+        console.log("no default wacz access with page index");
         return null;
       }
       resp = await super.getResource(request, prefix, event, {
@@ -1615,6 +1752,70 @@ export class MultiWACZ
           }
         }
       }
+    }
+
+    if (this.pageIndex) {
+      //const waczs = new Set<string>();
+      const pageUrl = request.url;
+      if (pageUrl.startsWith("urn:")) {
+        // const inx = request.url.indexOf("http");
+        // if (inx > 0) {
+        //   pageUrl = request.url.slice(inx);
+        // }
+        return [];
+      }
+
+      let pages = await this.getPagesByUrl(pageUrl);
+
+      const ts = tsToDate(request.timestamp).getTime();
+
+      if (!pages.length) {
+         await this.loadCDXFromIDX(waczname || DEFAULT_WACZ, pageUrl, ts, false, true, false, true);
+         pages = await this.getPagesByUrl(pageUrl);
+      }
+
+      let closestPage = null;
+      let lastTs = -1;
+
+      for (const page of pages) {
+        const diff = Math.abs(ts - (page.ts || 0));
+        if (lastTs < 0 || diff < lastTs) {
+          closestPage = page;
+          lastTs = diff;
+        }
+        // if (page.wacz) {
+        //   waczs.add(page.wacz);
+        // }
+      }
+      return closestPage ? [closestPage.wacz!] : [];
+      // if (waczs.size) {
+      //   return Array.from(waczs.values());
+      // }
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // const promises: Promise<any>[] = [];
+
+      // const { pageQuery } = await this.loadCDXFromIDX(waczname || DEFAULT_WACZ, pageUrl, tsToDate(request.timestamp).getTime(), false, true, false, true);
+      // if (pageQuery?.result) {
+      //   for (const page of pageQuery.result) {
+      //     const { wacz } = page;
+      //     if (!wacz) {
+      //       continue;
+      //     }
+      //     if (!this.waczfiles[wacz]) {
+      //       promises.push(this.addNewWACZ({name: wacz, path: wacz}));
+      //     }
+      //     waczs.add(wacz);
+      //     if (waczs.size > 4) {
+      //       break;
+      //     }
+      //   }
+
+      //   await Promise.allSettled(promises);
+      //   //await this.addPages(pageQuery.result);
+      // }
+      // // always return here, as can't load from default or other WACZs
+      // return Array.from(waczs.values());
     }
 
     // if already has a WACZ files, try others from same crawl

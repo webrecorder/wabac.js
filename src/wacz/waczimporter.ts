@@ -8,6 +8,8 @@ import { type PageEntry } from "../types";
 export const MAIN_PAGES_JSON = "pages/pages.jsonl";
 export const EXTRA_PAGES_JSON = "pages/extraPages.jsonl";
 
+export const PAGES_IDX = "pages.idx";
+
 export const DATAPACKAGE_JSON = "datapackage.json";
 export const DATAPACKAGE_DIGEST_JSON = "datapackage-digest.json";
 const WEBARCHIVE_YAML = "webarchive.yaml";
@@ -152,9 +154,23 @@ export class WACZImporter {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-return
         return await this.loadMultiWACZPackage(root);
 
+      case "page-index-wacz":
+        return await this.loadPageIndexPackage(root);
+
       default:
         throw new Error(`Unknown package profile: ${root.profile}`);
     }
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async loadPageIndexPackage(root: any) {
+    for (const res of root.resources) {
+      if (res.path === PAGES_IDX) {
+        await this.store.loadPagesIDX(this.waczname, PAGES_IDX);
+      }
+    }
+
+    return {pageIndex: true, profile: root.profile};
   }
 
   // [TODO]
