@@ -93,6 +93,11 @@ class RewriteYtdlp {
   }
 
   async patchYoutube(fuzzyUrl: string) {
+    // Currently, we're able to replay YouTube embeds without special handling.
+    if (this.isYoutubeEmbed()) {
+      return;
+    }
+
     const videoElement = await waitUntilElement("video", 20000);
     if (!videoElement) {
       return;
@@ -141,6 +146,14 @@ class RewriteYtdlp {
 
     videoElement.replaceWith(newVideo);
     await newVideo.play();
+  }
+
+  isYoutubeEmbed() {
+    const parsed = new URL(this.url);
+    if (parsed.host.match(/(www.)?(youtube.com|youtube-nocookie.com)/)) {
+      return parsed.pathname.startsWith("/embed");
+    }
+    return false;
   }
 
   async videoSourceExists(fuzzyUrl: string): Promise<boolean> {
