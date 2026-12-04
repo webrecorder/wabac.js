@@ -4,14 +4,14 @@ type WbInfo = {
   prefix: string;
 };
 
-type VideoInfo = {
-  format: string;
+type MediaMetadata = {
+  mediaType: string;
   videoId?: string;
   url: string;
 };
 
-type VideoResponse = {
-  videos: VideoInfo[];
+type MediaResponse = {
+  media: MediaMetadata[];
 };
 
 async function sleep(timeout: number) {
@@ -62,7 +62,7 @@ class RewriteYtdlp {
     this.timestamp = wbinfo.timestamp;
   }
 
-  async getVideoinfo(): Promise<VideoResponse | undefined> {
+  async getMediaInfo(): Promise<MediaResponse | undefined> {
     // mediainfo URL will be missing themeRefresh=1; if we were directed
     // to that version, make sure to delete that param.
     const parsed = new URL(this.url);
@@ -73,21 +73,21 @@ class RewriteYtdlp {
     if (!response.ok) {
       return;
     }
-    const videoMetadata: VideoResponse = await response.json();
-    return videoMetadata;
+    const mediaMetadata: MediaResponse = await response.json();
+    return mediaMetadata;
   }
 
   async patchVideos() {
-    const videoMetadata = await this.getVideoinfo();
-    if (!videoMetadata) {
+    const mediaMetadata = await this.getMediaInfo();
+    if (!mediaMetadata) {
       return;
     }
 
-    for (const video of videoMetadata.videos) {
-      const format: string = video.format;
-      if (format === "youtube") {
-        const videoUrl: string = video.url;
-        await this.patchYoutube(videoUrl);
+    for (const media of mediaMetadata.media) {
+      const mediaType: string = media.mediaType;
+      if (mediaType === "youtube") {
+        const mediaUrl: string = media.url;
+        await this.patchYoutube(mediaUrl);
       }
     }
   }
