@@ -63,12 +63,12 @@ class RewriteYtdlp {
   }
 
   async getVideoinfo(): Promise<VideoResponse | undefined> {
-    // videoinfo URL will be missing themeRefresh=1; if we were directed
+    // mediainfo URL will be missing themeRefresh=1; if we were directed
     // to that version, make sure to delete that param.
     const parsed = new URL(this.url);
     parsed.searchParams.delete("themeRefresh");
     const response = await fetch(
-      this.rewriteUrl(`urn:videoinfo:${parsed.toString()}`, "id_"),
+      this.rewriteUrl(`urn:mediainfo:${parsed.toString()}`, "id_"),
     );
     if (!response.ok) {
       return;
