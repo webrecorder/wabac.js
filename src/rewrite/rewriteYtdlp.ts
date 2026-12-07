@@ -6,8 +6,10 @@ type WbInfo = {
 
 type MediaMetadata = {
   mediaType: string;
-  videoId?: string;
   url: string;
+  videoId?: string;
+  selector?: string;
+  replaceWith?: string;
 };
 
 type MediaResponse = {
@@ -85,9 +87,18 @@ class RewriteYtdlp {
 
     for (const media of mediaMetadata.media) {
       const mediaType: string = media.mediaType;
-      if (mediaType === "youtube") {
-        const mediaUrl: string = media.url;
-        await this.patchYoutube(mediaUrl);
+      const mediaUrl: string = media.url;
+      let selector: string;
+      let replaceWith: string;
+      switch (mediaType) {
+        case "youtube":
+          await this.patchYoutube(mediaUrl);
+          break;
+        case "replaceElement":
+          selector = media.selector!;
+          replaceWith = media.replaceWith!;
+          await this.replaceElement(mediaUrl, selector, replaceWith);
+          break;
       }
     }
   }
@@ -146,6 +157,26 @@ class RewriteYtdlp {
 
     videoElement.replaceWith(newVideo);
     await newVideo.play();
+  }
+
+  async replaceElement(url: string, selector: string, replaceWith: string) {
+    const element: HTMLElement | null = document.querySelector(selector);
+    if (!element) {
+      return;
+    }
+
+    if (replaceWith == "video") {
+      const source = document.createElement("source");
+      source.setAttribute("src", this.rewriteUrl(url, "oe_"));
+      source.setAttribute("type", "video/mp4");
+
+      const video = document.createElement("video");
+      video.controls = true;
+      video.appendChild(source);
+
+      element.replaceWith(video);
+      await video.play();
+    }
   }
 
   isYoutubeEmbed() {
