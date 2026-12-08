@@ -142,8 +142,9 @@ const createJSRules: () => Rule[] = () => {
 
   return [
     // rewriting 'eval(...)' - invocation
+    // .. but not 'function eval()', 'static eval()' or 'eval(a, b) {'
     [
-      /(?<!static|function|})(?:^|\s)\beval\s*\(/,
+      /(?<!static|function|})(?:^|\s)\beval\s*\((?![^()'"`/]*\)[ \t]*\{)/,
       replacePrefixFrom(evalStr, "eval"),
     ],
 
