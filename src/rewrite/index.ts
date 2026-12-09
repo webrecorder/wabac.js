@@ -51,7 +51,7 @@ export const TO_MP = ["if_", "fr_", "ln_", "oe_", "mt_"];
 type HeadInsertFunc = (url: string, opts?: any) => string;
 type WorkerInsertFunc = (isModule: boolean) => string;
 
-type RewriterOpts = {
+export type RewriterOpts = {
   baseUrl: string;
   prefix: string;
   responseUrl?: string;
@@ -61,6 +61,7 @@ type RewriterOpts = {
   contentRewrite?: boolean;
   decode?: boolean;
   useBaseRules?: boolean;
+  mod?: string;
 };
 
 export function getCustomRewriter(url: string, isHTML: boolean) {
@@ -90,6 +91,7 @@ export class Rewriter {
   responseUrl: string;
   isCharsetUTF8: boolean;
   isCharsetDetected = false;
+  mod: string;
 
   headInsertFunc: HeadInsertFunc | null;
   workerInsertFunc: WorkerInsertFunc | null;
@@ -106,11 +108,13 @@ export class Rewriter {
     contentRewrite = true,
     decode = true,
     useBaseRules = false,
+    mod = "",
   }: RewriterOpts) {
     this.urlRewrite = urlRewrite;
     this.contentRewrite = contentRewrite;
     this.dsRules = urlRewrite && !useBaseRules ? jsRules : baseRules;
     this.decode = decode;
+    this.mod = mod;
 
     this.prefix = prefix || "";
     if (this.prefix && urlRewrite) {

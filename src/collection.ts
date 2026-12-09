@@ -1,5 +1,5 @@
 import { OriginalRecordMissingException } from "./remotearchivedb";
-import { ProxyRewriter, Rewriter, TO_MP } from "./rewrite";
+import { ProxyRewriter, Rewriter, type RewriterOpts, TO_MP } from "./rewrite";
 import { DISABLE_MEDIASOURCE_SCRIPT } from "./rewrite/dsruleset";
 
 import {
@@ -217,6 +217,7 @@ export class Collection {
         }
 
         requestURL = request.url;
+        //baseUrl = requestURL;
         if (
           response &&
           response instanceof ArchiveResponse &&
@@ -366,6 +367,7 @@ export class Collection {
         basePrefix,
         arResponse,
         request.referrer,
+        request.mod,
       );
     };
 
@@ -391,7 +393,7 @@ export class Collection {
 
     const prefix = basePrefixTS + mod + "/";
 
-    const rewriteOpts = {
+    const rewriteOpts: RewriterOpts = {
       baseUrl,
       responseUrl: response.url,
       prefix,
@@ -400,6 +402,7 @@ export class Collection {
       urlRewrite: !noRewrite,
       contentRewrite: !noRewrite,
       decode: this.config.decode,
+      mod,
     };
 
     const rewriter = new Rewriter(rewriteOpts);
@@ -742,6 +745,7 @@ window.home = "${this.rootPrefix}";
     prefix: string,
     response: ArchiveResponse,
     referrer: string,
+    mod: string,
   ) {
     const coll = this.name;
 
@@ -803,6 +807,7 @@ body {
   font-family: inherit;
   font-size: inherit;
 }
+${mod === "dom_" ? `script-disabled { display: none; }` : ``}
 </style>
 ${this.injectRelCanon ? `<link rel="canonical" href="${url}"/>` : ""}
 <script>

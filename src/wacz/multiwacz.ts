@@ -1403,12 +1403,12 @@ export class MultiWACZ
       this.pagesQueryUrl &&
       (request.destination === "document" || request.destination === "iframe")
     ) {
-      pageUrl = request.url;
+      pageUrl = request.loadUrl;
       // thumbnail or other custom resource for page, lookup corresponding page url
-    } else if (this.pagesQueryUrl && request.url.startsWith("urn:")) {
-      const inx = request.url.indexOf("http");
+    } else if (this.pagesQueryUrl && request.loadUrl.startsWith("urn:")) {
+      const inx = request.loadUrl.indexOf("http");
       if (inx > 0) {
-        pageUrl = request.url.slice(inx);
+        pageUrl = request.loadUrl.slice(inx);
       }
     } else if (
       request.isProxyOrigin &&
