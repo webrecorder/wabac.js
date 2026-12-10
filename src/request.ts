@@ -3,6 +3,8 @@ import { postToGetUrl } from "warcio";
 const REPLAY_REGEX =
   /^(?::([\w-]+)\/)?(\d*)([a-z]+_|[$][a-z0-9:.-]+)?(?:\/|\||%7C|%7c)(.+)/;
 
+const URN_DOMSNAPSHOT = "urn:domsnapshot:";
+
 export type ArchiveRequestInitOpts = {
   isRoot?: boolean;
   mod?: string;
@@ -22,6 +24,7 @@ export class ArchiveRequest {
   pageId = "";
   hash = "";
   cookie = "";
+  loadUrl = "";
 
   isProxyOrigin = false;
   proxyOrigin?: string;
@@ -84,6 +87,18 @@ export class ArchiveRequest {
       this.timestamp = wbUrl[2] || "";
       this.mod = wbUrl[3] || "";
       this.url = wbUrl[4] || "";
+    }
+
+    this.loadUrl = this.url;
+    if (this.mod === "dom_") {
+      if (this.request.mode === "navigate") {
+        this.loadUrl = URN_DOMSNAPSHOT + this.url;
+      } else {
+        this.mod = "mp_";
+      }
+    } else if (this.loadUrl.startsWith(URN_DOMSNAPSHOT)) {
+      this.mod = "dom_";
+      this.url = this.loadUrl.slice(URN_DOMSNAPSHOT.length);
     }
 
     if (proxyOrigin && localOrigin && !defaultReplayMode) {
