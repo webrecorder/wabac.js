@@ -324,6 +324,24 @@ test(
 
 test(
   rewriteJS,
+  "while (x && eval(a)) { b(); }",
+  "while (x && WB_wombat_runEval2((_______eval_arg, isGlobal) => { var ge = eval; return isGlobal ? ge(_______eval_arg) : eval(_______eval_arg); }).eval(this, (function() { return arguments })(),a)) { b(); }",
+);
+
+test(
+  rewriteJS,
+  'eval(s + ") {")',
+  'WB_wombat_runEval2((_______eval_arg, isGlobal) => { var ge = eval; return isGlobal ? ge(_______eval_arg) : eval(_______eval_arg); }).eval(this, (function() { return arguments })(),s + ") {")',
+);
+
+test(
+  rewriteJS,
+  "eval(a)\n{ b(); }",
+  "WB_wombat_runEval2((_______eval_arg, isGlobal) => { var ge = eval; return isGlobal ? ge(_______eval_arg) : eval(_______eval_arg); }).eval(this, (function() { return arguments })(),a)\n{ b(); }",
+);
+
+test(
+  rewriteJS,
   "return(1, eval)(data);",
   "return WB_wombat_runEval2((_______eval_arg, isGlobal) => { var ge = eval; return isGlobal ? ge(_______eval_arg) : eval(_______eval_arg); }).eval(this, (function() { return arguments })(),data);",
 );
@@ -654,6 +672,8 @@ test(rewriteJS, "x = $eval; x(a);", "");
 test(rewriteJS, "static eval(a,b){ }", "");
 test(rewriteJS, "function eval(a,b){ }", "");
 test(rewriteJS, "} eval(a,b){ }", "");
+test(rewriteJS, "obj = {\n  eval(a, b = 0) {\n    return 1;\n  }\n}", "");
+test(rewriteJS, "class A { eval() { } }", "");
 
 test(rewriteJSWrapped, "window.eval(a)", "");
 
