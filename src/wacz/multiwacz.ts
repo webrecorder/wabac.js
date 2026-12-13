@@ -53,7 +53,7 @@ import {
 } from "../types";
 import { IDXDirectMultiWACZLoader } from "./waczloader";
 
-const MAX_BLOCKS = 6;
+const MAX_BLOCKS = 3;
 
 const MAX_FILE_LOAD_RETRIES = 3;
 
@@ -648,7 +648,7 @@ export class MultiWACZ
 
         entry = {
           waczname,
-          prefix: prefix || "",
+          prefix: isSecondary ? "$ " + prefix! : prefix!,
           filename: filename || "",
           offset,
           length,
@@ -754,7 +754,7 @@ export class MultiWACZ
         break;
       }
 
-      const surtKey = value.prefix.split(" ")[0]!;
+      const surtKey = value.prefix.slice(0, value.prefix.lastIndexOf(" "));
 
       // add to beginning as processing entries in reverse here
       values.unshift(value);
@@ -1024,11 +1024,6 @@ export class MultiWACZ
     url: string,
     ...args: [string, number, boolean, string, string]
   ) {
-    let results = await super.resourcesByUrlAndMime(url, ...args);
-
-    if (results.length > 0) {
-      return results;
-    }
 
     for (const waczname of Object.keys(this.waczfiles)) {
       if (waczname && waczname !== "local") {
@@ -1051,17 +1046,10 @@ export class MultiWACZ
           default:
             continue;
         }
-
-        const newRes = await super.resourcesByUrlAndMime(url, ...args);
-        // [TODO]
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition, @typescript-eslint/prefer-optional-chain
-        if (newRes && newRes.length) {
-          results = results.concat(newRes);
-        }
       }
     }
 
-    return results;
+    return await super.resourcesByUrlAndMime(url, ...args);
   }
 
   async loadFileFromWACZ(
