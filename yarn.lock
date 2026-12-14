@@ -1275,7 +1275,7 @@ __metadata:
     "@types/wicg-file-system-access": "npm:^2023.10.5"
     "@typescript-eslint/eslint-plugin": "npm:^8.4.0"
     "@typescript-eslint/parser": "npm:^8.4.0"
-    "@webrecorder/wombat": "npm:^3.11.5"
+    "@webrecorder/wombat": "npm:^3.11.6"
     acorn: "npm:^8.15.0"
     auto-js-ipfs: "npm:^2.3.0"
     ava: "npm:^6.4.1"
@@ -1316,12 +1316,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@webrecorder/wombat@npm:^3.11.5":
-  version: 3.11.5
-  resolution: "@webrecorder/wombat@npm:3.11.5"
+"@webrecorder/wombat@npm:^3.11.6":
+  version: 3.11.6
+  resolution: "@webrecorder/wombat@npm:3.11.6"
   dependencies:
     warcio: "npm:^2.4.12"
-  checksum: 10c0/efed2137e315e2f9ebfd398d5d9beb5241484f93b0041cfa6d2f9e3fae30751e2b1a2383085432b4b327c52e3ae15665b842c310ca4314e8f0fc5a28011d4a5e
+  checksum: 10c0/b01911ab93c22fe46d5a6659e59de18fcf111c813c36ac6dd618dc6f0a4aecfcc3d21ad8f5ff0a69b7d215fffff457ef2a12910117605dd5a8778be09df3059d
   languageName: node
   linkType: hard
 
