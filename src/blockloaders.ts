@@ -220,8 +220,9 @@ class FetchRangeLoader extends BaseLoader {
         response.headers.get("Accept-Ranges") === "bytes";
       this.isValid = response.status === 206 || response.status === 200;
 
-      // if emulating HEAD, abort here
-      if (tryHead) {
+      // if emulating HEAD, and a valid response, abort here
+      // don't abort if error so can return error text
+      if (tryHead && this.isValid) {
         abort.abort();
         abort = null;
       }
