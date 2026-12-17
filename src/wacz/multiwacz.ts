@@ -53,7 +53,7 @@ import {
 } from "../types";
 import { IDXDirectMultiWACZLoader } from "./waczloader";
 
-const MAX_BLOCKS = 3;
+const MAX_BLOCKS = 6;
 
 const MAX_FILE_LOAD_RETRIES = 3;
 
@@ -1022,16 +1022,19 @@ export class MultiWACZ
 
   override async resourcesByUrlAndMime(
     url: string,
-    ...args: [string, number, boolean, string, string]
+    mimes: string,
+    count = 1000,
+    prefix = true,
+    fromUrl = "",
+    fromTs = "",
   ) {
-
     for (const waczname of Object.keys(this.waczfiles)) {
       if (waczname && waczname !== "local") {
         const { indexType, isNew } = await this.loadIndex(waczname);
 
         switch (indexType) {
           case INDEX_IDX:
-            if (!(await this.loadCDXFromIDX(waczname, url, 0, true))) {
+            if (!(await this.loadCDXFromIDX(waczname, url, 0, prefix))) {
               // no new idx lines loaded
               continue;
             }
@@ -1049,7 +1052,14 @@ export class MultiWACZ
       }
     }
 
-    return await super.resourcesByUrlAndMime(url, ...args);
+    return await super.resourcesByUrlAndMime(
+      url,
+      mimes,
+      count,
+      prefix,
+      fromUrl,
+      fromTs,
+    );
   }
 
   async loadFileFromWACZ(
