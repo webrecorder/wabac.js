@@ -659,7 +659,7 @@ export class ArchiveDB implements DBStore {
     opts: ADBOpts = {},
   ): Promise<ArchiveResponse | Response | null> {
     const ts = tsToDate(request.timestamp).getTime();
-    let url: string = request.url;
+    let url: string = request.loadUrl;
 
     let result: ResourceEntry | null = null;
 
@@ -738,7 +738,7 @@ export class ArchiveDB implements DBStore {
 
     url = result.url;
 
-    if (url !== request.url) {
+    if (url !== request.loadUrl) {
       headers.set("Content-Location", url);
     }
 

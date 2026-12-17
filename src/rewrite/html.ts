@@ -105,11 +105,13 @@ export class HTMLRewriter {
   isCharsetUTF8: boolean;
   detectedCharset = "";
   jsOpts: RWOpts;
+  isDOM: boolean;
 
   constructor(rewriter: Rewriter) {
     this.rewriter = rewriter;
     this.rule = null;
     this.jsOpts = { baseUrl: rewriter.baseUrl, prefix: rewriter.prefix };
+    this.isDOM = rewriter.mod === "dom_";
 
     for (const rule of TEXT_NODE_REWRITE_RULES) {
       const m = this.rewriter.url.match(rule.urlMatch);
@@ -234,6 +236,11 @@ export class HTMLRewriter {
       }
       tag.tagName = newTag;
     };
+
+    if (this.isDOM && tagName === "script") {
+      replaceTag("script-disabled");
+      return "";
+    }
 
     for (const attr of tag.attrs) {
       const name = attr.name || "";
