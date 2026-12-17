@@ -217,7 +217,6 @@ export class Collection {
         }
 
         requestURL = request.url;
-        //baseUrl = requestURL;
         if (
           response &&
           response instanceof ArchiveResponse &&
