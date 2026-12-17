@@ -213,7 +213,7 @@ class API {
           return { error: "collection_not_found" };
         }
         // @ts-expect-error [TODO] - TS4111 - Property '_query' comes from an index signature, so it must be accessed with ['_query'].
-        const url = params._query.get("url");
+        let url = params._query.get("url");
         // @ts-expect-error [TODO] - TS4111 - Property '_query' comes from an index signature, so it must be accessed with ['_query'].
         const count = Number(params._query.get("count") || 100);
         // @ts-expect-error [TODO] - TS4111 - Property '_query' comes from an index signature, so it must be accessed with ['_query'].
@@ -239,6 +239,9 @@ class API {
         let urls;
 
         if (url) {
+          if (!url.match(/^https?:\/\//)) {
+            url = "https://" + url;
+          }
           urls = await store.resourcesByUrlAndMime(
             // [TODO]
             // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
