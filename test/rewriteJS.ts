@@ -180,6 +180,46 @@ test(
 
 test(
   rewriteJS,
+  `async function f(waveform) {
+  return src_spectrogram(
+    waveform,
+    this.window,
+  );
+}`,
+  `async function f(waveform) {
+  return src_spectrogram(
+    waveform,
+    _____WB$wombat$check$this$function_____(this).window,
+  );
+}`,
+);
+
+test(
+  rewriteJS,
+  `a = b +
+  this.location;`,
+  `a = b +
+  _____WB$wombat$check$this$function_____(this).location;`,
+);
+
+test(
+  rewriteJS,
+  `function f(waveform) {
+  return src_spectrogram(
+    waveform, // comment
+    this.window,
+  );
+}`,
+  `function f(waveform) {
+  return src_spectrogram(
+    waveform, // comment
+    _____WB$wombat$check$this$function_____(this).window,
+  );
+}`,
+);
+
+test(
+  rewriteJS,
   `a = 5
 
 (this.location = x);`,

@@ -119,12 +119,62 @@ const createJSRules: () => Rule[] = () => {
     return (x: string) => x.replace(src, target);
   }
 
+  function lineCommentIndex(line: string) {
+    let quote: string | null = null;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (quote) {
+        if (ch === "\\") {
+          i++;
+        } else if (ch === quote) {
+          quote = null;
+        }
+      } else if (ch === '"' || ch === "'" || ch === "`") {
+        quote = ch;
+      } else if (ch === "/" && line[i + 1] === "/") {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  function previousSignificantChar(str: string) {
+    let i = str.length - 1;
+    while (i >= 0) {
+      while (i >= 0 && /\s/.test(str.charAt(i))) {
+        i--;
+      }
+      if (i < 0) {
+        return "";
+      }
+      if (i > 0 && str[i] === "/" && str[i - 1] === "*") {
+        const start = str.lastIndexOf("/*", i - 2);
+        if (start < 0) {
+          return "";
+        }
+        i = start - 1;
+        continue;
+      }
+      const lineStart = str.lastIndexOf("\n", i) + 1;
+      const comment = lineCommentIndex(str.slice(lineStart, i + 1));
+      if (comment >= 0) {
+        i = lineStart - 1;
+        continue;
+      }
+      return str[i];
+    }
+    return "";
+  }
+
   function replaceThisProp() {
     return (x: string, _opts: RWOpts, offset: number, str: string) => {
       // starts with a space, and there's a newline in leading up to
-      // this, add ';'
+      // this, add ';' unless the previous token continues an expression
       if (x.match(/^\s/) && str.slice(0, offset).match(/\n\s*$/)) {
-        return x.replace("this", ";" + thisRw);
+        const prev = previousSignificantChar(str.slice(0, offset));
+        if (!prev || !",([{=+-*/%&|^!~<>?:".includes(prev)) {
+          return x.replace("this", ";" + thisRw);
+        }
       }
 
       return x.replace("this", thisRw);
