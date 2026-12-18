@@ -15,7 +15,7 @@ import { API } from "./api";
 import WOMBAT from "../dist-wombat/wombat.txt";
 import WOMBAT_WORKERS from "../dist-wombat/wombatWorkers.txt";
 import WOMBAT_PROXY from "../dist-wombat/wombatProxy.txt";
-import WOMBAT_YTDLP from "../dist-wombat/wombatYtdlp.txt";
+import WOMBAT_EXTERNAL_MEDIA from "../dist-wombat/wombatExternalMedia.txt";
 
 import {
   ArchiveRequest,
@@ -262,9 +262,9 @@ export class SWReplay {
       type: "application/javascript",
       content: WOMBAT_PROXY,
     });
-    this.staticData.set(this.staticPrefix + "wombatYtdlp.js", {
+    this.staticData.set(this.staticPrefix + "wombatExternalMedia.js", {
       type: "application/javascript",
-      content: WOMBAT_YTDLP,
+      content: WOMBAT_EXTERNAL_MEDIA,
     });
 
     if (sp.has("serveIndex")) {

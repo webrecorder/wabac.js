@@ -49,7 +49,7 @@ export async function waitUntilElement(
   return node;
 }
 
-class RewriteYtdlp {
+class RewriteExternalMedia {
   prefix: string;
   url: string;
   timestamp: string;
@@ -197,5 +197,5 @@ class RewriteYtdlp {
   }
 }
 
-const rewriter = new RewriteYtdlp();
+const rewriter = new RewriteExternalMedia();
 await rewriter.patchVideos();
