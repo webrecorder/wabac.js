@@ -53,7 +53,6 @@ class RewriteExternalMedia {
   prefix: string;
   url: string;
   timestamp: string;
-  // observer: ResizeObserver | undefined;
 
   constructor() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
