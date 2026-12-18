@@ -64,12 +64,8 @@ class RewriteExternalMedia {
   }
 
   async getMediaInfo(): Promise<MediaResponse | undefined> {
-    // mediainfo URL will be missing themeRefresh=1; if we were directed
-    // to that version, make sure to delete that param.
-    const parsed = new URL(this.url);
-    parsed.searchParams.delete("themeRefresh");
     const response = await fetch(
-      this.rewriteUrl(`urn:mediainfo:${parsed.toString()}`, "id_"),
+      this.rewriteUrl(`urn:mediainfo:${this.url}`, "id_"),
     );
     if (!response.ok) {
       return;
