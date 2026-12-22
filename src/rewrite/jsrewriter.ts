@@ -119,18 +119,6 @@ const createJSRules: () => Rule[] = () => {
     return (x: string) => x.replace(src, target);
   }
 
-  function replaceThisProp() {
-    return (x: string, _opts: RWOpts, offset: number, str: string) => {
-      // starts with a space, and there's a newline in leading up to
-      // this, add ';'
-      if (x.match(/^\s/) && str.slice(0, offset).match(/\n\s*$/)) {
-        return x.replace("this", ";" + thisRw);
-      }
-
-      return x.replace("this", thisRw);
-    };
-  }
-
   function replaceImport(src: string, target: string) {
     return (x: string, opts: RWOpts) => {
       let res = x.replace(src, target);
@@ -178,7 +166,7 @@ const createJSRules: () => Rule[] = () => {
       new RegExp(
         `(?<![.]\\s*)(?:[^$]|^)\\bthis\\b(?=(?:\\.(?:${GLOBAL_OVERRIDES.join("|")})\\b))`,
       ),
-      replaceThisProp(),
+      replace("this", thisRw),
     ],
 
     // rewrite '= this' or ', this'
