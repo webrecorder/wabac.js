@@ -5,6 +5,7 @@ import {
   addProxyAllowPaths,
   getCSP,
   isAjaxRequest,
+  setLoadExternalMedia,
   proxyAllowPaths,
   updateCSP,
 } from "./utils";
@@ -302,6 +303,10 @@ export class SWReplay {
 
     if (sp.has("notFoundTemplateUrl")) {
       void setNotFoundTemplate(sp.get("notFoundTemplateUrl")!);
+    }
+
+    if (sp.get("loadExternalMedia") === "1") {
+      setLoadExternalMedia(true);
     }
 
     const prefixes: Prefixes = {
