@@ -1,6 +1,6 @@
 import { type RWOpts } from "../types";
 import { type Rule, RxRewriter } from "./rxrewriter";
-import * as acorn from "acorn";
+import { parseScript } from "meriyah";
 
 type HoistEntry = {
   name: string;
@@ -251,7 +251,7 @@ if (!self.__WB_pmw) { self.__WB_pmw = function(obj) { this.__WB_source = obj; re
     firstBuff: string;
     lastBuff: string;
   } {
-    const res = acorn.parse(text, { ecmaVersion: "latest" });
+    const res = parseScript(text, { ranges: { start: true } });
 
     let hasDocWrite = false;
 
@@ -278,21 +278,21 @@ if (!self.__WB_pmw) { self.__WB_pmw = function(obj) { this.__WB_source = obj; re
             } else if (kind === "let") {
               names.push({ name, kind, hoist: false });
               if (lastStart !== start) {
-                letOffsets.unshift(start);
+                letOffsets.unshift(start!);
               }
-              lastStart = start;
+              lastStart = start!;
             }
           }
         }
         // Check for class declarations, treat as 'let'
       } else if (type === "ClassDeclaration") {
-        if (expr.id.name) {
+        if (expr.id?.name) {
           const name = expr.id.name;
           names.push({ name, kind: "let", hoist: true });
         }
         // Check for function declarations, treat as 'var'
       } else if (type === "FunctionDeclaration") {
-        if (expr.id.name) {
+        if (expr.id?.name) {
           const name = expr.id.name;
           names.push({ name, kind: "var", hoist: true });
         }
@@ -436,7 +436,7 @@ if (!self.__WB_pmw) { self.__WB_pmw = function(obj) { this.__WB_source = obj; re
             postScopeGlobals = "\n" + postScopeGlobals;
           }
         } catch (_) {
-          console.warn(`acorn parsing failed, script len ${newText.length}`);
+          console.warn(`js ast parsing failed, script len ${newText.length}`);
         }
       }
 
