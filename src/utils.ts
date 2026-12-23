@@ -345,3 +345,14 @@ export function addProxyAllowPaths(paths: string[]) {
     }
   }
 }
+
+// check urn:mediainfo:... for external media
+let loadExternalMedia = false;
+
+export function setLoadExternalMedia(load: boolean) {
+  loadExternalMedia = load;
+}
+
+export function getLoadExternalMedia() {
+  return loadExternalMedia;
+}

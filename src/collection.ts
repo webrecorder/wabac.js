@@ -12,6 +12,7 @@ import {
   addProxyAllowPaths,
   isInChromeExtension,
   isRedirectStatus,
+  getLoadExternalMedia,
 } from "./utils";
 
 import { ArchiveResponse } from "./response";
@@ -439,6 +440,8 @@ export class Collection {
 
       const disableMSE = extraOpts?.disableMSE;
 
+      const hasExternalMedia = getLoadExternalMedia();
+
       return `
 <!-- WB Insert -->
 <script>
@@ -456,7 +459,7 @@ export class Collection {
   self.__wbinfo = wbinfo;
 </script>
 <script src="${this.staticPrefix}wombatProxy.js"></script>
-<script src="${this.staticPrefix}wombatExternalMedia.js"></script>
+${hasExternalMedia ? `<script src="${this.staticPrefix}wombatExternalMedia.js"></script>` : ``}
 ${
   this.proxyBannerUrl
     ? `
@@ -783,6 +786,8 @@ window.home = "${this.rootPrefix}";
     const colorScheme =
       darkMode !== undefined ? (darkMode ? "dark" : "light") : undefined;
 
+    const hasExternalMedia = getLoadExternalMedia();
+
     return `
 <!-- WB Insert -->
 ${
@@ -843,7 +848,7 @@ ${this.injectRelCanon ? `<link rel="canonical" href="${url}"/>` : ""}
   self.__wbinfo = wbinfo;
 ${colorScheme ? `  wbinfo.colorScheme = "${colorScheme}";` : ``}
 </script>
-<script src="${this.staticPrefix}wombatExternalMedia.js"></script>
+${hasExternalMedia ? `<script src="${this.staticPrefix}wombatExternalMedia.js"></script>` : ``}
 <script src='${this.staticPrefix}wombat.js'> </script>
 <script>
   wbinfo.wombat_ts = "${isLive ? timestamp : requestTS}";
