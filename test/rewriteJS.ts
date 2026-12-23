@@ -160,22 +160,24 @@ test(
   rewriteJS,
   `a = 5
 
-this.location = x;`,
+this.location = x;
+(this).foo = y`,
   `a = 5
 
-;_____WB$wombat$check$this$function_____(this).location = x;`,
+_____WB$wombat$check$this$function_____(this).location = x;
+(this).foo = y`,
 );
 
 test(
   rewriteJS,
   "stmt  \n   this.location = 'x';",
-  "stmt  \n   ;_____WB$wombat$check$this$function_____(this).location = 'x';",
+  "stmt  \n   _____WB$wombat$check$this$function_____(this).location = 'x';",
 );
 
 test(
   rewriteJS,
   "stmt$  \n   this.location = 'x';",
-  "stmt$  \n   ;_____WB$wombat$check$this$function_____(this).location = 'x';",
+  "stmt$  \n   _____WB$wombat$check$this$function_____(this).location = 'x';",
 );
 
 test(
