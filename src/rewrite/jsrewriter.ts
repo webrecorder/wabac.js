@@ -251,7 +251,12 @@ if (!self.__WB_pmw) { self.__WB_pmw = function(obj) { this.__WB_source = obj; re
     firstBuff: string;
     lastBuff: string;
   } {
-    const res = parseScript(text, { ranges: { start: true } });
+    // webcompat: also accept what browsers accept in classic scripts (Annex B),
+    // such as code wrapped in '<!--' and '//-->'
+    const res = parseScript(text, {
+      ranges: { start: true },
+      webcompat: true,
+    });
 
     let hasDocWrite = false;
 
