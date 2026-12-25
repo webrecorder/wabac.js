@@ -420,6 +420,50 @@ const y = self.___WB_hoist_y; delete self.___WB_hoist_y;
 `,
 );
 
+// document.write + document.close append, script wrapped in an HTML comment
+test(
+  rewriteJS,
+  `\
+<!--
+document.write(x);
+//-->
+`,
+  wrapScript(`\
+<!--
+document.write(x);
+//-->
+;document.close();`),
+);
+
+// hoisting, script wrapped in an HTML comment
+test(
+  rewriteJS,
+  `\
+<!--
+let a = document.location.href;
+const foo = 4;
+function bar() {}
+-->
+`,
+
+  `let a;
+${wrapScriptOpen(`\
+<!--
+ a = document.location.href;
+const foo = 4;
+function bar() {}
+-->
+`)}
+;self.___WB_hoist_foo = foo;
+self.___WB_hoist_bar = bar;
+
+
+}
+const foo = self.___WB_hoist_foo; delete self.___WB_hoist_foo;
+var bar = self.___WB_hoist_bar; delete self.___WB_hoist_bar;
+`,
+);
+
 // import rewrite
 test(
   rewriteJSImport,
