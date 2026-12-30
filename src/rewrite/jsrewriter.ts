@@ -253,9 +253,12 @@ if (!self.__WB_pmw) { self.__WB_pmw = function(obj) { this.__WB_source = obj; re
   } {
     // webcompat: also accept what browsers accept in classic scripts (Annex B),
     // such as code wrapped in '<!--' and '//-->'
+    // also: accept new JS, don't validate regex
     const res = parseScript(text, {
       ranges: { start: true },
       webcompat: true,
+      next: true,
+      validateRegex: false,
     });
 
     let hasDocWrite = false;
